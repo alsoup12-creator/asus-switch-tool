@@ -38,7 +38,7 @@ public sealed class OverlaySettings
         ("cpu_load", "CPU占用"), ("cpu_power", "CPU功耗"), ("cpu_temp", "CPU温度"),
         ("igpu_load", "核显占用"), ("igpu_power", "核显功耗"), ("igpu_temp", "核显温度"),
         ("dgpu_load", "独显占用"), ("dgpu_power", "独显功耗"), ("dgpu_temp", "独显温度"),
-        ("vram", "显存"), ("memory", "内存"), ("total_power", "功耗参考"), ("supply", "电源")
+        ("vram", "显存"), ("memory", "内存"), ("total_power", "功耗参考"), ("battery_charge", "电池充电功率"), ("supply", "电源")
     }.Select(x => new OverlayMetricSetting { Id = x.Item1, Label = x.Item2, IsVisible = x.Item1 != "supply" }).ToList();
 }
 
@@ -118,9 +118,10 @@ public partial class OverlayWindow : Window
         Normalize(); Topmost = Settings.Topmost;
         byte alpha = Settings.ShowBackground ? (byte)Math.Round(Settings.BackgroundOpacity * 255) : (byte)0;
         Surface.Background = new SolidColorBrush(Color.FromArgb(alpha, 20, 25, 33));
+        Surface.Padding = Settings.Horizontal ? new Thickness(8, 4, 8, 4) : new Thickness(12, 8, 12, 8);
+        MetricsViewport.Stretch = Settings.Horizontal ? Stretch.Uniform : Stretch.None;
         ItemsPanel.Orientation = Settings.Horizontal ? Orientation.Horizontal : Orientation.Vertical;
-        ItemsPanel.MaxWidth = Settings.Horizontal ? MaxHorizontalWidth() : double.PositiveInfinity;
-        ItemsPanel.MaxHeight = Settings.Horizontal ? double.PositiveInfinity : MaxVerticalHeight();
+        UpdateViewportBounds();
         Grid.SetIsSharedSizeScope(ItemsPanel, true);
         ItemsPanel.Children.Clear(); valueBlocks.Clear(); powerLabelBlock = null;
         // Place related sensor fields in one row. Group order follows the first
@@ -128,9 +129,9 @@ public partial class OverlayWindow : Window
         var groups = Settings.Items.Where(i => i.IsVisible).GroupBy(i => MetricGroup(i.Id));
         foreach (var group in groups)
         {
-            var row = new Grid { Margin = Settings.Horizontal ? new Thickness(0, 2, 16, 2) : new Thickness(0, 2, 0, 2) };
+            var row = new Grid { Margin = Settings.Horizontal ? new Thickness(0, 0, 8, 0) : new Thickness(0, 2, 0, 2) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = Settings.Horizontal ? null : "Labels" });
-            var label = new TextBlock { Text = GroupLabel(group.Key), FontSize = Settings.FontSize, FontFamily = new FontFamily("Microsoft YaHei UI"), Foreground = Brushes.WhiteSmoke, FontWeight = FontWeights.SemiBold, Effect = TextHalo, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+            var label = new TextBlock { Text = GroupLabel(group.Key), FontSize = Settings.FontSize, FontFamily = new FontFamily("Microsoft YaHei UI"), Foreground = Brushes.WhiteSmoke, FontWeight = FontWeights.SemiBold, Effect = TextHalo, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Settings.Horizontal ? 2 : 10, 0) };
             if (group.Key == "total_power") powerLabelBlock = label;
             row.Children.Add(label);
             int column = 1;
@@ -140,16 +141,18 @@ public partial class OverlayWindow : Window
             foreach (var item in group)
             {
                 if (!wideSingle) row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = Settings.Horizontal ? null : $"Value{column}" });
-                var value = new TextBlock { FontSize = Settings.FontSize, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Microsoft YaHei UI"), Foreground = Brushes.White, Effect = TextHalo, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right, Margin = new Thickness(8, 0, 0, 0), ToolTip = item.Label };
+                var value = new TextBlock { FontSize = Settings.FontSize, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Microsoft YaHei UI"), Foreground = Brushes.White, Effect = TextHalo, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right, Margin = new Thickness(Settings.Horizontal ? 4 : 8, 0, 0, 0), ToolTip = item.Label };
                 Grid.SetColumn(value, column++); if (wideSingle) Grid.SetColumnSpan(value, 3); row.Children.Add(value); valueBlocks[item.Id] = value;
             }
             ItemsPanel.Children.Add(row);
         }
         if (ItemsPanel.Children.Count == 0) ItemsPanel.Children.Add(new TextBlock { Text = "请在设置中选择监控项目", Foreground = Brushes.White, FontSize = Settings.FontSize });
+        if (Settings.Horizontal && ItemsPanel.Children.Count > 0 && ItemsPanel.Children[ItemsPanel.Children.Count - 1] is Grid lastRow)
+            lastRow.Margin = new Thickness(0);
         Update(latest); ApplyClickThrough();
     }
     private static string MetricGroup(string id) => id.StartsWith("cpu_", StringComparison.Ordinal) ? "cpu" : id.StartsWith("igpu_", StringComparison.Ordinal) ? "igpu" : id.StartsWith("dgpu_", StringComparison.Ordinal) ? "dgpu" : id;
-    private static string GroupLabel(string group) => group switch { "cpu" => "CPU", "igpu" => "核显", "dgpu" => "独显", "vram" => "显存", "memory" => "内存", "total_power" => "功耗参考", "supply" => "电源", _ => group };
+    private static string GroupLabel(string group) => group switch { "cpu" => "CPU", "igpu" => "核显", "dgpu" => "独显", "vram" => "显存", "memory" => "内存", "total_power" => "功耗参考", "battery_charge" => "电池充电", "supply" => "电源", _ => group };
     public void Update(MonitorSnapshot s)
     {
         latest = s;
@@ -158,7 +161,7 @@ public partial class OverlayWindow : Window
             ["cpu_load"] = s.CpuLoad, ["cpu_power"] = s.CpuPower, ["cpu_temp"] = s.CpuTemperature,
             ["igpu_load"] = s.IntegratedGpuLoad, ["igpu_power"] = s.IntegratedGpuPower, ["igpu_temp"] = s.IntegratedGpuTemperature,
             ["dgpu_load"] = s.DiscreteGpuLoad, ["dgpu_power"] = s.DiscreteGpuPower, ["dgpu_temp"] = s.DiscreteGpuTemperature,
-            ["vram"] = $"{s.VramLoad}  {s.VramAmount}", ["memory"] = $"{s.MemoryLoad}  {s.Memory}", ["total_power"] = s.TotalPower, ["supply"] = s.SupplyStatus
+            ["vram"] = $"{s.VramLoad}  {s.VramAmount}", ["memory"] = $"{s.MemoryLoad}  {s.Memory}", ["total_power"] = s.TotalPower, ["battery_charge"] = s.BatteryChargePower, ["supply"] = s.SupplyStatus
         };
         foreach (var item in valueBlocks) item.Value.Text = values.GetValueOrDefault(item.Key, "—");
     }
@@ -169,9 +172,15 @@ public partial class OverlayWindow : Window
         SetWindowLong(hwnd, GwlExstyle, Settings.ClickThrough ? style | WsExTransparent | WsExLayered : style & ~WsExTransparent);
     }
     private void Drag_MouseDown(object sender, MouseButtonEventArgs e)
-    { if (!Settings.Locked && !Settings.ClickThrough && e.ButtonState == MouseButtonState.Pressed) { try { DragMove(); if (Settings.Horizontal) ItemsPanel.MaxWidth = MaxHorizontalWidth(); else ItemsPanel.MaxHeight = MaxVerticalHeight(); EnsureVisible(); } catch (InvalidOperationException) { } } }
+    { if (!Settings.Locked && !Settings.ClickThrough && e.ButtonState == MouseButtonState.Pressed) { try { DragMove(); UpdateViewportBounds(); EnsureVisible(); } catch (InvalidOperationException) { } } }
     protected override void OnClosing(CancelEventArgs e) { if (!allowClose) { e.Cancel = true; Hide(); } base.OnClosing(e); }
     public void DisposeWindow() { allowClose = true; saveTimer.Stop(); SaveLocation(); Persist(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplayChanged; Close(); }
+    private void UpdateViewportBounds()
+    {
+        MetricsViewport.MaxWidth = Settings.Horizontal ? MaxHorizontalWidth() : double.PositiveInfinity;
+        ItemsPanel.MaxHeight = Settings.Horizontal ? double.PositiveInfinity : MaxVerticalHeight();
+    }
+
     private double MaxHorizontalWidth()
     {
         nint hwnd = new WindowInteropHelper(this).Handle;
@@ -179,7 +188,7 @@ public partial class OverlayWindow : Window
         double pixelWidth = screen?.WorkingArea.Width ?? 900;
         var source = PresentationSource.FromVisual(this);
         double scale = source?.CompositionTarget?.TransformFromDevice.M11 ?? 1;
-        return Math.Max(180, Math.Min(900, pixelWidth * scale - 40));
+        return Math.Max(1, pixelWidth * scale - Surface.Padding.Left - Surface.Padding.Right);
     }
     private double MaxVerticalHeight()
     {
@@ -190,7 +199,7 @@ public partial class OverlayWindow : Window
         double scale = source?.CompositionTarget?.TransformFromDevice.M22 ?? 1;
         return Math.Max(120, pixelHeight * scale - 40);
     }
-    private void DisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() => { if (Settings.Horizontal) ItemsPanel.MaxWidth = MaxHorizontalWidth(); else ItemsPanel.MaxHeight = MaxVerticalHeight(); EnsureVisible(); }, DispatcherPriority.Loaded);
+    private void DisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() => { UpdateViewportBounds(); EnsureVisible(); }, DispatcherPriority.Loaded);
     private void SaveLocation()
     {
         if (!initialized || positioning) return;

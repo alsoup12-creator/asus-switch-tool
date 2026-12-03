@@ -16,6 +16,7 @@ public sealed record MonitorSnapshot
     public string DiscreteGpuPower { get; init; } = "—";
     public string VramLoad { get; init; } = "—";
     public string VramAmount { get; init; } = "—";
+    public string BatteryChargePower { get; init; } = "—";
     public string TotalPower { get; init; } = "—";
     public string TotalPowerLabel { get; init; } = "整机功耗";
     public string GpuStatus { get; init; } = "正在读取";

@@ -174,6 +174,7 @@ internal sealed class MonitorApplication : System.Windows.Application
                 Memory = s.MemoryUsedGb is double used && s.MemoryTotalGb is double total ? $"{used:F1} / {total:F1} GB" : "—", MemoryLoad = Percent(s.MemoryPercent),
                 IntegratedGpuLoad = Percent(s.IntegratedGpuPercent), IntegratedGpuPower = Watts(s.IntegratedGpuWatts), IntegratedGpuTemperature = Temperature(s.IntegratedGpuTemperature), DiscreteGpuLoad = Percent(s.DiscreteGpuPercent), DiscreteGpuPower = Watts(s.DiscreteGpuWatts),
                 VramLoad = Percent(s.VramPercent), VramAmount = s.VramUsedGb is double vramUsed && s.VramTotalGb is double vramTotal ? $"{vramUsed:F1} / {vramTotal:F1} GB" : "—",
+                BatteryChargePower = s.IsOnAcPower == true && s.BatteryRateWatts is double batteryRate ? Watts(Math.Max(0, batteryRate)) : "—",
                 TotalPower = s.IsOnAcPower == false && s.BatteryRateWatts is double rate && rate < 0 ? Watts(-rate) : s.IsOnAcPower == true && s.CpuWatts is double cpuWatts && s.DiscreteGpuWatts is double gpuWatts ? Watts(cpuWatts + gpuWatts) : "不可用",
                 TotalPowerLabel = s.IsOnAcPower == false && s.BatteryRateWatts is double discharge && discharge < 0 ? "电池放电" : s.IsOnAcPower == true && s.CpuWatts.HasValue && s.DiscreteGpuWatts.HasValue ? "CPU+独显" : "功耗参考", GpuStatus = restartPending ?? StateLabel(data.state), ModeStatus = restartPending ?? StateLabel(data.state),
                 CpuTemperature = Temperature(s.CpuTemperature), DiscreteGpuTemperature = Temperature(s.DiscreteGpuTemperature),

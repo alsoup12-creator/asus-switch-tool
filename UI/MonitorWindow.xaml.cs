@@ -85,6 +85,7 @@ public partial class MonitorWindow : Window
         GpuState.Text = s.GpuStatus; DgpuLoad.Text = s.DiscreteGpuLoad;
         DgpuDetails.Text = $"功耗 {s.DiscreteGpuPower}    温度 {s.DiscreteGpuTemperature}";
         TotalLabel.Text = s.TotalPowerLabel; TotalPower.Text = s.TotalPower;
+        BatteryChargePower.Text = s.BatteryChargePower;
         overlay.Update(s);
     }
 
