@@ -1,0 +1,31 @@
+<UserControl x:Class="HardwareUi.ThemePanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources><ResourceDictionary Source="Theme.xaml"/></UserControl.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="2,20,2,8">
+   <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20" Margin="0,0,0,12">
+    <StackPanel>
+     <DockPanel><TextBlock Text="Windows 主题" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="CurrentTheme" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></DockPanel>
+     <TextBlock x:Name="NextChange" Style="{StaticResource Caption}" Margin="0,8,0,14" TextWrapping="Wrap"/>
+     <WrapPanel><Button Content="切至浅色" Margin="0,0,8,0" Click="Light_Click"/><Button Content="切至深色" Click="Dark_Click"/></WrapPanel>
+    </StackPanel>
+   </Border>
+   <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20">
+    <StackPanel>
+     <TextBlock Text="自动切换时段" FontSize="17" FontWeight="SemiBold"/>
+     <CheckBox x:Name="Automatic" Content="按时段自动切换 Windows 主题" Margin="0,12,0,14"/>
+     <WrapPanel>
+      <StackPanel Margin="0,0,18,10"><Label Content="深色开始" Foreground="{StaticResource Ink}" Padding="0,0,0,5" Target="{Binding ElementName=DarkStart}"/><TextBox x:Name="DarkStart" Width="110" MaxLength="5" Padding="8,6" Background="#191D22" Foreground="{StaticResource Ink}" TextChanged="Time_Changed"/></StackPanel>
+      <StackPanel Margin="0,0,0,10"><Label Content="深色结束" Foreground="{StaticResource Ink}" Padding="0,0,0,5" Target="{Binding ElementName=DarkEnd}"/><TextBox x:Name="DarkEnd" Width="110" MaxLength="5" Padding="8,6" Background="#191D22" Foreground="{StaticResource Ink}" TextChanged="Time_Changed"/></StackPanel>
+     </WrapPanel>
+     <TextBlock x:Name="Period" Text="时间格式 HH:mm" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+     <Grid x:Name="Timeline" Height="10" Margin="0,12,0,3" AutomationProperties.Name="24 小时主题时段"/>
+     <UniformGrid Columns="5" Margin="0,0,0,12">
+      <TextBlock Text="00:00" Style="{StaticResource Caption}"/><TextBlock Text="06:00" HorizontalAlignment="Center" Style="{StaticResource Caption}"/><TextBlock Text="12:00" HorizontalAlignment="Center" Style="{StaticResource Caption}"/><TextBlock Text="18:00" HorizontalAlignment="Center" Style="{StaticResource Caption}"/><TextBlock Text="24:00" HorizontalAlignment="Right" Style="{StaticResource Caption}"/>
+     </UniformGrid>
+     <Button Content="保存设置" HorizontalAlignment="Left" Click="Save_Click"/>
+     <TextBlock x:Name="Feedback" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    </StackPanel>
+   </Border>
+  </StackPanel>
+ </ScrollViewer>
+</UserControl>

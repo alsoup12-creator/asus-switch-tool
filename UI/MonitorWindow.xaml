@@ -1,0 +1,61 @@
+<Window x:Class="HardwareUi.MonitorWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:HardwareUi" Title="华硕切换小工具" Width="940" Height="790" MinWidth="760" MinHeight="620" Background="#17191D" WindowStartupLocation="CenterScreen">
+ <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Theme.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
+ <DockPanel Margin="24,20,24,18">
+  <Grid DockPanel.Dock="Top" Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <StackPanel><TextBlock Text="华硕切换小工具" FontSize="24" FontWeight="SemiBold"/><TextBlock x:Name="PowerState" Text="电源状态未知" Style="{StaticResource Caption}" Margin="0,5,0,0"/></StackPanel>
+   <CheckBox x:Name="HeaderClickThrough" Grid.Column="1" Content="鼠标穿透" VerticalAlignment="Center" Margin="0,0,16,0" Checked="HeaderClickThrough_Changed" Unchecked="HeaderClickThrough_Changed" ToolTip="随时在此关闭穿透"/>
+   <Button Grid.Column="2" Content="显示悬浮窗" VerticalAlignment="Center" Click="ShowOverlay_Click"/>
+  </Grid>
+  <TabControl>
+   <TabItem Header="硬件监控"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="2,20,2,8">
+    <TextBlock Text="实时状态" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,14"/>
+    <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="18"><StackPanel><TextBlock Text="处理器" Style="{StaticResource Caption}"/><TextBlock x:Name="CpuLoad" Text="—" Style="{StaticResource Metric}" Margin="0,8,0,4"/><TextBlock x:Name="CpuDetails" Text="功耗 —   温度 —" Style="{StaticResource Caption}"/></StackPanel></Border>
+     <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="8" Padding="18"><StackPanel><TextBlock Text="内存" Style="{StaticResource Caption}"/><TextBlock x:Name="MemoryLoad" Text="—" Style="{StaticResource Metric}" Margin="0,8,0,4"/><TextBlock x:Name="MemoryAmount" Text="—" Style="{StaticResource Caption}"/></StackPanel></Border>
+    </Grid>
+    <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="18"><StackPanel><TextBlock Text="集成显卡" Style="{StaticResource Caption}"/><TextBlock x:Name="IgpuLoad" Text="—" Style="{StaticResource Metric}" Margin="0,8,0,4"/><TextBlock x:Name="IgpuDetails" Text="—" Style="{StaticResource Caption}"/></StackPanel></Border>
+     <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="8" Padding="18"><StackPanel><DockPanel><TextBlock Text="独立显卡" Style="{StaticResource Caption}"/><TextBlock x:Name="GpuState" Text="正在读取" HorizontalAlignment="Right" Style="{StaticResource Caption}"/></DockPanel><TextBlock x:Name="DgpuLoad" Text="—" Style="{StaticResource Metric}" Margin="0,8,0,4"/><TextBlock x:Name="DgpuDetails" Text="—" Style="{StaticResource Caption}"/></StackPanel></Border>
+    </Grid>
+    <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="18"><StackPanel><TextBlock x:Name="TotalLabel" Text="功耗参考" Style="{StaticResource Caption}"/><TextBlock x:Name="TotalPower" Text="—" Style="{StaticResource Metric}" Margin="0,8,0,0"/><TextBlock Text="电池放电为电池净输出；CPU+独显仅为部分功耗，并非插座输入功率。" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel></Border>
+   </StackPanel></ScrollViewer></TabItem>
+   <TabItem Header="电源与性能"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="2,20,2,8">
+    <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20" Margin="0,0,0,12"><StackPanel>
+     <DockPanel><TextBlock Text="运行模式" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="PerformanceState" Text="模式未知" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></DockPanel>
+     <TextBlock Text="选择安静、性能或增强预设" Style="{StaticResource Caption}" Margin="0,8,0,14"/>
+     <UniformGrid Columns="3"><Button x:Name="SilentButton" Content="安静" Tag="Silent" Click="Performance_Click" Margin="0,0,8,0"/><Button x:Name="PerformanceButton" Content="性能" Tag="Performance" Click="Performance_Click" Margin="0,0,8,0"/><Button x:Name="TurboButton" Content="增强" Tag="Turbo" Click="Performance_Click"/></UniformGrid>
+     <WrapPanel VerticalAlignment="Center" Margin="0,14,0,0"><TextBlock Text="自动切换时，插电使用" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/><ComboBox x:Name="AcPerformance" Width="120" SelectedIndex="1" SelectionChanged="AcPerformance_Changed"><ComboBoxItem Content="安静" Tag="Silent"/><ComboBoxItem Content="性能" Tag="Performance"/><ComboBoxItem Content="增强" Tag="Turbo"/></ComboBox><TextBlock Text="拔电使用安静" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0,0,0"/></WrapPanel>
+     <TextBlock x:Name="PerformanceMessage" Text="" Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+    </StackPanel></Border>
+    <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20"><StackPanel>
+     <DockPanel><TextBlock Text="显卡模式" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="ModeState" Text="模式未知" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></DockPanel>
+     <TextBlock Text="按需选择显卡运行方式" Style="{StaticResource Caption}" Margin="0,8,0,14"/>
+     <WrapPanel><Button Content="混合模式" x:Name="HybridGpuButton" Tag="Hybrid" Click="Mode_Click" Margin="0,0,8,8"/><Button Content="集显模式" x:Name="IntegratedGpuButton" Tag="Integrated" Click="Mode_Click" Margin="0,0,8,8"/><Button Content="独显模式" x:Name="DiscreteGpuButton" Tag="Discrete" Click="Mode_Click" Margin="0,0,8,8"/></WrapPanel>
+     <CheckBox x:Name="AutoSwitch" Content="自动切换：插电混合显卡，拔电集显并使用安静模式" Margin="0,8,0,0" Checked="AutoSwitch_Changed" Unchecked="AutoSwitch_Changed"/>
+     <TextBlock x:Name="StatusMessage" Text="正在读取硬件数据" Style="{StaticResource Caption}" Margin="0,12,0,0" TextWrapping="Wrap"/>
+    </StackPanel></Border>
+   </StackPanel></ScrollViewer></TabItem>
+   <TabItem Header="悬浮窗设置"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="2,20,2,8">
+    <TextBlock Text="悬浮监控" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="调整后立即显示，设置会自动保存。" Style="{StaticResource Caption}" Margin="0,7,0,16"/>
+    <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20" Margin="0,0,0,12"><StackPanel>
+     <DockPanel><TextBlock Text="背景不透明度"/><TextBlock x:Name="OpacityValue" HorizontalAlignment="Right"/></DockPanel><Slider x:Name="OpacitySlider" Minimum="0" Maximum="100" ValueChanged="OverlaySlider_Changed" Margin="0,10,0,20"/>
+     <DockPanel><TextBlock Text="字体大小"/><TextBlock x:Name="FontValue" HorizontalAlignment="Right"/></DockPanel><Slider x:Name="FontSlider" Minimum="10" Maximum="28" ValueChanged="OverlaySlider_Changed" Margin="0,10,0,12"/>
+     <WrapPanel><CheckBox x:Name="BackgroundCheck" Content="显示背景" Margin="0,6,22,6" Checked="OverlayOption_Changed" Unchecked="OverlayOption_Changed"/><CheckBox x:Name="HorizontalCheck" Content="横向排列" Margin="0,6,22,6" Checked="OverlayOption_Changed" Unchecked="OverlayOption_Changed"/><CheckBox x:Name="LockCheck" Content="锁定位置" Margin="0,6,22,6" Checked="OverlayOption_Changed" Unchecked="OverlayOption_Changed"/><CheckBox x:Name="TopCheck" Content="游戏悬浮置顶" ToolTip="适用于窗口或无边框游戏；独占全屏可能遮挡浮窗" Margin="0,6,22,6" Checked="OverlayOption_Changed" Unchecked="OverlayOption_Changed"/></WrapPanel>
+    </StackPanel></Border>
+    <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20"><StackPanel><TextBlock Text="显示项目与顺序" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="勾选要显示的项目；选择项目后可调整顺序。" Style="{StaticResource Caption}" Margin="0,7,0,12"/>
+     <ListBox x:Name="MetricList" Background="#191D22" Foreground="{StaticResource Ink}" BorderThickness="0" MaxHeight="260" ScrollViewer.VerticalScrollBarVisibility="Auto"><ListBox.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Checked="Metric_Changed" Unchecked="Metric_Changed" Margin="8,5"/></DataTemplate></ListBox.ItemTemplate></ListBox>
+     <WrapPanel Margin="0,12,0,0"><Button Content="上移" Click="MoveUp_Click" Margin="0,0,8,0"/><Button Content="下移" Click="MoveDown_Click" Margin="0,0,8,0"/><Button Content="恢复默认设置" Click="RestoreOverlay_Click"/></WrapPanel>
+    </StackPanel></Border>
+   </StackPanel></ScrollViewer></TabItem>
+   <TabItem Header="昼夜主题"><local:ThemePanel x:Name="ThemeSettings"/></TabItem>
+   <TabItem Header="软件设置"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="2,20,2,8">
+    <TextBlock Text="启动设置" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,16"/>
+    <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20"><StackPanel>
+     <CheckBox x:Name="StartupCheck" Content="登录 Windows 后自动启动" Checked="Startup_Changed" Unchecked="Startup_Changed"/>
+     <TextBlock Text="登录后在后台进行监控，并按已启用的昼夜时段切换 Windows 主题。" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+     <TextBlock x:Name="StartupStatus" Text="正在检查启动设置…" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    </StackPanel></Border>
+   </StackPanel></ScrollViewer></TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <AssemblyName>华硕切换小工具</AssemblyName><Version>1.0.0</Version><Product>华硕切换小工具</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\switch-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Main.cs" /><Compile Include="ThemeSchedule.cs" /><Compile Include="ThemeController.cs" />
+    <Compile Include="LogonStartup.cs" />
+    <ProjectReference Include="UI\HardwareUi.csproj" />
+    <ProjectReference Include="Sensors\Sensors.csproj" />
+    <ProjectReference Include="GpuControl\GpuControl.csproj" />
+  </ItemGroup>
+</Project>
