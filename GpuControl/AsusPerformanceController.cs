@@ -18,6 +18,7 @@ public sealed record PerformanceResult(PerformanceStatus Status, PerformanceStat
 public sealed class AsusPerformanceController : IDisposable
 {
     private const uint PolicyId = 0x00120075, Dsts = 0x53545344, Devs = 0x53564544, Ioctl = 0x0022240C;
+    private const uint ChargerId = 0x0012006C;
     private readonly SafeFileHandle handle;
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly (bool Supported, string? Model) device = IdentifyDevice();
@@ -48,11 +49,11 @@ public sealed class AsusPerformanceController : IDisposable
 
     public AsusPerformanceController() => handle = CreateFileW(@"\\.\ATKACPI", 0xC0000000, 3, 0, 3, 0x80, 0);
 
-    private int Call(uint method, int value = 0)
+    private int Call(uint method, int value = 0, uint deviceId = PolicyId)
     {
         byte[] input = new byte[16], output = new byte[16];
         BitConverter.GetBytes(method).CopyTo(input, 0); BitConverter.GetBytes(8u).CopyTo(input, 4);
-        BitConverter.GetBytes(PolicyId).CopyTo(input, 8); BitConverter.GetBytes(value).CopyTo(input, 12);
+        BitConverter.GetBytes(deviceId).CopyTo(input, 8); BitConverter.GetBytes(value).CopyTo(input, 12);
         int nativeError = 0;
         if (!handle.IsInvalid)
         {
@@ -67,13 +68,29 @@ public sealed class AsusPerformanceController : IDisposable
             using var wmi = objects.Cast<ManagementObject>().FirstOrDefault() ?? throw new IOException("未找到华硕 WMI 接口。");
             string methodName = method == Dsts ? "DSTS" : "DEVS";
             using var parameters = wmi.GetMethodParameters(methodName);
-            parameters["Device_ID"] = PolicyId;
+            parameters["Device_ID"] = deviceId;
             if (method == Devs) parameters["Control_status"] = unchecked((uint)value);
             using var result = wmi.InvokeMethod(methodName, parameters, null);
             return unchecked((int)Convert.ToUInt32(result[method == Dsts ? "device_status" : "result"]));
         }
         catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or COMException or IOException)
         { throw new IOException($"无法访问华硕运行模式接口：ATKACPI 错误 {nativeError}；WMI：{ex.Message}", ex); }
+    }
+
+    public int? ReadChargerMode()
+    {
+        if (!device.Supported) return null;
+        try
+        {
+            return Call(Dsts, deviceId: ChargerId) switch
+            {
+                1 or 0x10001 => 1,
+                2 or 0x10002 => 2,
+                3 or 0x10003 => 3,
+                _ => null
+            };
+        }
+        catch (Exception ex) when (ex is IOException or Win32Exception) { return null; }
     }
 
     public PerformanceState ReadState()

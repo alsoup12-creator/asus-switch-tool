@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using Button = System.Windows.Controls.Button;
 
 namespace HardwareUi;
 
@@ -9,11 +10,13 @@ public partial class MonitorWindow : Window
     private bool settingAuto;
     private bool settingAcPerformance;
     private bool settingStartup;
+    private IReadOnlyList<int> refreshRates = Array.Empty<int>();
     public event Action<GraphicsMode>? ModeRequested;
     public event Action<bool>? AutoSwitchChanged;
     public event Action<PerformanceMode>? PerformanceModeRequested;
     public event Action<PerformanceMode>? AcPerformanceModeChanged;
     public event Action<bool>? StartupEnabledChanged;
+    public event Action<int>? RefreshRateRequested;
     public OverlayWindow Overlay => overlay;
 
     public void SetStartupState(bool enabled, string? status = null, bool available = true)
@@ -32,6 +35,25 @@ public partial class MonitorWindow : Window
     }
 
     public void SetPerformanceFeedback(string message) => PerformanceMessage.Text = message;
+
+    public void SetRefreshState(int current, IReadOnlyList<int> rates, string message)
+    {
+        RefreshState.Text = current > 1 ? $"{current} Hz" : "内屏当前不可单独调整";
+        RefreshFeedback.Text = message;
+        if (!refreshRates.SequenceEqual(rates))
+        {
+            refreshRates = rates;
+            RefreshOptions.Children.Clear();
+            foreach (int rate in rates)
+            {
+                var button = new Button { Content = $"{rate} Hz", Tag = rate, Margin = new Thickness(0, 0, 8, 4) };
+                button.Click += (_, _) => RefreshRateRequested?.Invoke(rate);
+                RefreshOptions.Children.Add(button);
+            }
+        }
+        foreach (Button button in RefreshOptions.Children)
+            PaintModeButton(button, (int)button.Tag == current, true);
+    }
 
     public void SetAutoSwitch(bool enabled)
     {
@@ -66,7 +88,7 @@ public partial class MonitorWindow : Window
         overlay.Update(s);
     }
 
-    private void PaintModeButton(System.Windows.Controls.Button button, bool selected, bool confirmed)
+    private void PaintModeButton(Button button, bool selected, bool confirmed)
     {
         button.BorderBrush = (System.Windows.Media.Brush)FindResource(selected ? "Accent" : "Line");
         button.BorderThickness = new Thickness(selected ? 2 : 1);
@@ -84,13 +106,13 @@ public partial class MonitorWindow : Window
 
     private void Mode_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button { Tag: string tag } && Enum.TryParse<GraphicsMode>(tag, out var mode)) ModeRequested?.Invoke(mode);
+        if (sender is Button { Tag: string tag } && Enum.TryParse<GraphicsMode>(tag, out var mode)) ModeRequested?.Invoke(mode);
     }
     private void AutoSwitch_Changed(object sender, RoutedEventArgs e) { if (!settingAuto && IsInitialized) AutoSwitchChanged?.Invoke(AutoSwitch.IsChecked == true); }
     private void Startup_Changed(object sender, RoutedEventArgs e) { if (!settingStartup && IsInitialized) StartupEnabledChanged?.Invoke(StartupCheck.IsChecked == true); }
     private void Performance_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button { Tag: string tag } && Enum.TryParse<PerformanceMode>(tag, out var mode)) PerformanceModeRequested?.Invoke(mode);
+        if (sender is Button { Tag: string tag } && Enum.TryParse<PerformanceMode>(tag, out var mode)) PerformanceModeRequested?.Invoke(mode);
     }
     private void AcPerformance_Changed(object sender, SelectionChangedEventArgs e)
     {

@@ -24,15 +24,20 @@
      <DockPanel><TextBlock Text="运行模式" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="PerformanceState" Text="模式未知" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></DockPanel>
      <TextBlock Text="选择安静、性能或增强预设" Style="{StaticResource Caption}" Margin="0,8,0,14"/>
      <UniformGrid Columns="3"><Button x:Name="SilentButton" Content="安静" Tag="Silent" Click="Performance_Click" Margin="0,0,8,0"/><Button x:Name="PerformanceButton" Content="性能" Tag="Performance" Click="Performance_Click" Margin="0,0,8,0"/><Button x:Name="TurboButton" Content="增强" Tag="Turbo" Click="Performance_Click"/></UniformGrid>
-     <WrapPanel VerticalAlignment="Center" Margin="0,14,0,0"><TextBlock Text="自动切换时，插电使用" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/><ComboBox x:Name="AcPerformance" Width="120" SelectedIndex="1" SelectionChanged="AcPerformance_Changed"><ComboBoxItem Content="安静" Tag="Silent"/><ComboBoxItem Content="性能" Tag="Performance"/><ComboBoxItem Content="增强" Tag="Turbo"/></ComboBox><TextBlock Text="拔电使用安静" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0,0,0"/></WrapPanel>
+     <WrapPanel VerticalAlignment="Center" Margin="0,14,0,0"><TextBlock Text="主电源线运行档位" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/><ComboBox x:Name="AcPerformance" Width="120" SelectedIndex="1" SelectionChanged="AcPerformance_Changed"><ComboBoxItem Content="安静" Tag="Silent"/><ComboBoxItem Content="性能" Tag="Performance"/><ComboBoxItem Content="增强" Tag="Turbo"/></ComboBox><TextBlock Text="USB-C PD 使用性能，电池使用安静" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0,0,0"/></WrapPanel>
      <TextBlock x:Name="PerformanceMessage" Text="" Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"/>
     </StackPanel></Border>
     <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20"><StackPanel>
      <DockPanel><TextBlock Text="显卡模式" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="ModeState" Text="模式未知" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></DockPanel>
      <TextBlock Text="按需选择显卡运行方式" Style="{StaticResource Caption}" Margin="0,8,0,14"/>
      <WrapPanel><Button Content="混合模式" x:Name="HybridGpuButton" Tag="Hybrid" Click="Mode_Click" Margin="0,0,8,8"/><Button Content="集显模式" x:Name="IntegratedGpuButton" Tag="Integrated" Click="Mode_Click" Margin="0,0,8,8"/><Button Content="独显模式" x:Name="DiscreteGpuButton" Tag="Discrete" Click="Mode_Click" Margin="0,0,8,8"/></WrapPanel>
-     <CheckBox x:Name="AutoSwitch" Content="自动切换：插电混合显卡，拔电集显并使用安静模式" Margin="0,8,0,0" Checked="AutoSwitch_Changed" Unchecked="AutoSwitch_Changed"/>
+     <CheckBox x:Name="AutoSwitch" Content="按供电来源自动切换运行档位、显卡和内屏刷新率" Margin="0,8,0,0" Checked="AutoSwitch_Changed" Unchecked="AutoSwitch_Changed"/>
      <TextBlock x:Name="StatusMessage" Text="正在读取硬件数据" Style="{StaticResource Caption}" Margin="0,12,0,0" TextWrapping="Wrap"/>
+    </StackPanel></Border>
+    <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="20" Margin="0,12,0,0"><StackPanel>
+     <DockPanel><TextBlock Text="内屏刷新率" FontSize="17" FontWeight="SemiBold"/><TextBlock x:Name="RefreshState" Text="正在读取" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></DockPanel>
+     <WrapPanel x:Name="RefreshOptions" Margin="0,12,0,0"/>
+     <TextBlock x:Name="RefreshFeedback" Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap"/>
     </StackPanel></Border>
    </StackPanel></ScrollViewer></TabItem>
    <TabItem Header="悬浮窗设置"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="2,20,2,8">
