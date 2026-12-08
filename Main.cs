@@ -318,7 +318,9 @@ internal sealed class MonitorApplication : System.Windows.Application
         {
             var state = gpu.ReadState();
             if (automatic && state.ConfiguredMode == GpuMode.Dedicated) { message = "独显直连时自动切换已暂缓，切回混合模式需要重启"; return; }
-            var activity = mode == GpuMode.Integrated ? await Task.Run(NvidiaActivity.Check) : null;
+            var activity = mode == GpuMode.Integrated && !automatic && state.Mode != GpuMode.Integrated
+                ? await Task.Run(NvidiaActivity.Check)
+                : null;
             if (automatic && version != manualGpuVersion) return;
             if (automatic && (!auto || ReadPower() != (mode == GpuMode.Hybrid)))
             {

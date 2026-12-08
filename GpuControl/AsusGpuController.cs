@@ -86,13 +86,14 @@ public sealed class AsusGpuController : IDisposable
         return new(mode, eco, mux, DecodeDisplay(display), DecodeXg(xg));
     }
 
-    /// <summary>Explicit call only. Integrated mode requires a fresh confirmed GPU-idle check.
-    /// Callers must refresh GPU-idle status immediately before invoking. Unknown external display is deferred.</summary>
+    /// <summary>Manual integrated mode requires a fresh GPU-idle check. The battery policy may
+    /// request integrated mode despite active GPU contexts. Unknown external display is deferred.</summary>
     public async Task<SwitchResult> ApplyAsync(GpuMode target, GpuSafety safety, bool? expectedAc = null, CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken);
         try
         {
+            bool prioritizeBattery = target == GpuMode.Integrated && expectedAc == false;
             GpuState before = ReadState();
             if (target == GpuMode.Unknown) return new(SwitchStatus.Unsupported, before, "未知目标模式。");
             if (before.Mode == target) return new(SwitchStatus.AlreadyActive, before, "已经处于目标模式。");
@@ -108,11 +109,18 @@ public sealed class AsusGpuController : IDisposable
             if (before.Mode == GpuMode.Unknown) return new(SwitchStatus.Unsupported, before, "无法确定当前 GPU 模式，未执行切换。");
             if (target == GpuMode.Integrated)
             {
-                if (safety.DiscreteGpuIdle != true) return new(SwitchStatus.Deferred, before, "独显正在使用或无法确认空闲；已暂缓切换，未关闭任何程序。");
+                if (!prioritizeBattery && safety.DiscreteGpuIdle != true) return new(SwitchStatus.Deferred, before, "独显正在使用或无法确认空闲；已暂缓切换，未关闭任何程序。");
                 if (before.ExternalDisplay != false) return new(SwitchStatus.Deferred, before, "存在外接显示器或无法确认其状态；已暂缓切换。");
                 if (before.ExternalGpu == true) return new(SwitchStatus.Deferred, before, "检测到外接显卡；已暂缓切换。");
                 if (expectedAc.HasValue && ReadAcPower() != expectedAc) return new(SwitchStatus.Deferred, before, "电源状态已变化或未知，暂缓旧规则。");
-                if (!Set(EcoId, 1)) return new(SwitchStatus.Failed, ReadState(), "关闭独显指令失败。");
+                if (!Set(EcoId, 1))
+                {
+                    var current = ReadState();
+                    if (current.Mode == target) return new(SwitchStatus.Applied, current, "已确认切到集显模式。");
+                    return prioritizeBattery
+                        ? new(SwitchStatus.Deferred, current, "华硕接口暂未接受关闭独显的请求，30 秒后重试。")
+                        : new(SwitchStatus.Failed, current, "关闭独显指令失败。");
+                }
             }
             else if (target == GpuMode.Hybrid)
             {
@@ -134,9 +142,17 @@ public sealed class AsusGpuController : IDisposable
                 rebootPending = true;
                 return new(SwitchStatus.RestartRequired, ReadState(), "已请求独显直连；重启后生效。");
             }
-            await Task.Delay(700, cancellationToken);
-            var after = ReadState();
-            return after.Mode == target ? new(SwitchStatus.Applied, after, "已切换。") : new(SwitchStatus.Failed, after, "指令已发送，但未验证目标模式；请检查设备状态。");
+            var after = before;
+            int maxReads = prioritizeBattery ? 4 : 1;
+            for (int i = 0; i < maxReads; i++)
+            {
+                await Task.Delay(700, cancellationToken);
+                after = ReadState();
+                if (after.Mode == target) return new(SwitchStatus.Applied, after, prioritizeBattery ? "已确认切到集显模式。" : "已切换。");
+            }
+            return prioritizeBattery
+                ? new(SwitchStatus.Deferred, after, "已请求关闭独显，尚未回读到集显模式，30 秒后重试。")
+                : new(SwitchStatus.Failed, after, "指令已发送，但未验证目标模式；请检查设备状态。");
         }
         catch (Exception ex) when (ex is Win32Exception or IOException)
         {

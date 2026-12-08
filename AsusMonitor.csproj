@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
-    <AssemblyName>华硕切换小工具</AssemblyName><Version>1.1.1</Version><Product>华硕切换小工具</Product>
+    <AssemblyName>华硕切换小工具</AssemblyName><Version>1.1.2</Version><Product>华硕切换小工具</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\switch-icon.ico</ApplicationIcon>
   </PropertyGroup>
